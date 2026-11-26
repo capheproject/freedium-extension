@@ -1,0 +1,53 @@
+name: Release
+
+# Push a tag like v1.3.1 to build both packages and publish a GitHub release.
+# The release notes come from that version's section in CHANGELOG.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the manifests match the tag
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          for m in manifest.json firefox/manifest.json; do
+            got=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$m")
+            if [ "$got" != "$want" ]; then
+              echo "::error file=$m::version is $got, tag is $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+
+      - name: Build
+        run: python3 build.py
+
+      - name: Release notes
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '
+            /^## / { on = ($2 == v) ; next }
+            on
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::No section for ${GITHUB_REF_NAME#v} in CHANGELOG.md"
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "freedium-extension $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --latest \
+            dist/freedium-extension.zip \
+            dist/freedium-extension-firefox.xpi
