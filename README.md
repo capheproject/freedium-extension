@@ -86,6 +86,16 @@ for permission to see its pages, which the automatic fallback needs to notice HT
 
 To change the shortcut, go to `chrome://extensions/shortcuts` (Firefox: `about:addons` → gear → **Manage Extension Shortcuts**).
 
+## Release
+
+Bump `version` in both manifests, add a section for it to `CHANGELOG.md`, commit, then tag and push:
+
+```
+git tag v1.3.1 && git push origin v1.3.1
+```
+
+The release workflow checks the versions, builds both packages and publishes them with that changelog section as the notes.
+
 ## Build
 
 Both browsers share the scripts, options page and `icons/`; only the manifest differs
